@@ -20,11 +20,16 @@
       <label text={:MachineName} tooltip={:MachineTooltip} font="dialogue" color="white" margin="0,24" />
       <lane orientation="horizontal" margin="0,0,24,8" layout="stretch content" vertical-content-alignment="end" horizontal-content-alignment="end">
         <include name="mushymato.MachineControlPanel/views/includes/overlay-toggle" />
-        <frame *if={:CanEdit} background={@mushymato.MachineControlPanel/sprites/cursors:insetBg} layout="60px 60px">
+        <frame *if={:CanSetReminders} background={@mushymato.MachineControlPanel/sprites/cursors:insetBg}
+          layout="36px 60px" margin="-4,0,0,0" horizontal-content-alignment="middle" vertical-content-alignment="middle"
+          left-click=|TogglePerfectionHandbookIsEditingReminders()|>
+          <image sprite={@mushymato.PerfectionHandbook/sprites/cursors:blueExclaim} layout="12px 32px" tint={ReminderBtnTint} />
+        </frame>
+        <frame *if={:CanEdit} background={@mushymato.MachineControlPanel/sprites/cursors:insetBg} margin="-4,0,-4,0" layout="60px 60px">
           <checkbox is-checked={<>ToggleAll} tooltip={ToggleAllTooltip} margin="12"/>
         </frame>
         <include name="mushymato.MachineControlPanel/views/includes/locality-toggle" *context={:LocalityToggle}/>
-        <textinput text={<>SearchText} placeholder={#rule-list.search} background={@mushymato.MachineControlPanel/sprites/cursors:insetBg}
+        <textinput text={<>SearchText} placeholder={#rule-list.search} margin="-4,0,0,0" border-thickness="16" background={@mushymato.MachineControlPanel/sprites/cursors:insetBg}
           layout="240px 60px" text-color="#43111B" focusable="true"/>
       </lane>
     </lane>
@@ -41,7 +46,7 @@
           <panel *repeat={RuleEntriesFilteredPaginated} vertical-content-alignment="end">
             <lane orientation="horizontal" margin="0,0,0,10">
               <lane *repeat={:this}
-                left-click=|TogglePerfectionHandbookReminder()|
+                left-click=|~ControlPanelContext.TogglePerfectionHandbookReminder(this)|
                 pointer-enter=|~ControlPanelContext.HandleHoverRuleEntry(RIE)|
                 opacity={Opacity}
                 orientation="vertical" margin="6"

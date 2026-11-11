@@ -424,16 +424,9 @@ public sealed record RuleOutputEntry(RuleInputEntry RIE, IconOutputDef IOD) : IN
     // need this for weird pintail reasons
     public bool ReminderIsActive => Reminder?.Active ?? false;
 
-    public bool TogglePerfectionHandbookReminder()
+    internal void UpdateReminderStatus()
     {
-        if (MenuHandler.ph == null || Reminder == null)
-            return false;
-        if (!MenuHandler.ph.RemindersEditModifierKey.IsDown())
-            return false;
-
-        MenuHandler.ph.ToggleReminder(Reminder);
         PropertyChanged?.Invoke(this, new(nameof(ReminderIsActive)));
-        return true;
     }
 }
 
@@ -442,6 +435,7 @@ public sealed partial record ControlPanelContext(
     IReadOnlyList<RuleDef> RuleDefs,
     bool RealMachine,
     bool CanEdit,
+    bool CanSetReminders,
     NetMutex? Mutex
 )
 {
@@ -453,7 +447,7 @@ public sealed partial record ControlPanelContext(
     {
         if (MachineRuleCache.TryGetRuleDefList(machine.QualifiedItemId) is IReadOnlyList<RuleDef> ruleDefs)
         {
-            ControlPanelContext context = new(machine, ruleDefs, realMachine, canEdit, mutex);
+            ControlPanelContext context = new(machine, ruleDefs, realMachine, canEdit, MenuHandler.ph != null, mutex);
             MenuHandler.LocalityToggle.PropertyChanged += context.RecheckSavedStates;
             context.PropertyChanged += context.ToggleAllInThisPage;
             context.PropertyChanged += context.ResetOnSearchText;
@@ -890,6 +884,33 @@ public sealed partial record ControlPanelContext(
             InputItems.Where(v => !v.State).Select(v => v.InputItem.QualifiedItemId),
             [!QualityStars[0].State, !QualityStars[1].State, !QualityStars[2].State, false, !QualityStars[3].State]
         );
+
+    [Notify]
+    public bool isEditingReminders = false;
+    public Color ReminderBtnTint => IsEditingReminders ? Color.White : Color.Black * 0.2f;
+
+    public bool TogglePerfectionHandbookIsEditingReminders()
+    {
+        if (!CanSetReminders)
+            return false;
+        IsEditingReminders = !IsEditingReminders;
+        Game1.playSound(IsEditingReminders ? "dwop" : "dwoop");
+        return true;
+    }
+
+    public bool TogglePerfectionHandbookReminder(RuleOutputEntry roe)
+    {
+        if (!CanSetReminders)
+            return false;
+        if (MenuHandler.ph == null || roe.Reminder == null)
+            return false;
+        if (!IsEditingReminders && !MenuHandler.ph.RemindersEditModifierKey.IsDown())
+            return false;
+
+        MenuHandler.ph.ToggleReminder(roe.Reminder);
+        roe.UpdateReminderStatus();
+        return true;
+    }
 
     internal void Closing()
     {
